@@ -5,7 +5,7 @@ on:
     # The job will run at 9am UTC
     # every week
     - cron: '0 09 * * WED'
-  workflow_dispatch: { }
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -20,35 +20,35 @@ jobs:
     if: needs.detect-noop.outputs.noop != 'true'
     steps:
       - name: Setup QEMU
-        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # ratchet:docker/setup-qemu-action@v4.4.0
         with:
           platforms: all
       - name: Setup Docker Buildx
-        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # ratchet:docker/setup-buildx-action@v4.4.1
         with:
           version: ${{ env.DOCKER_BUILDX_VERSION }}
           install: true
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
         with:
           submodules: true
       - name: Fetch History
         run: git fetch --prune --unshallow
       - name: Set up Go
-        uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # ratchet:actions/setup-go@v7.1.0
         with:
           go-version-file: 'go.mod'
       - name: Find the Go Build Cache
         id: go
         run: echo "::set-output name=cache::$(make go.cachedir)"
       - name: Cache the Go Build Cache
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # ratchet:actions/cache@v6
         with:
           path: ${{ steps.go.outputs.cache }}
           key: ${{ runner.os }}-build-trivy-${{ hashFiles('**/go.sum') }}
           restore-keys: ${{ runner.os }}-build-trivy-
       - name: Cache Go Dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # ratchet:actions/cache@v6
         with:
           path: .work/pkg
           key: ${{ runner.os }}-pkg-${{ hashFiles('**/go.sum') }}
@@ -64,7 +64,7 @@ jobs:
         run: echo "IMAGE_ID=$(docker image ls --format '{{.Repository}} {{.ID}}' | grep crossplane-provider-ionoscloud | head -1 | cut -d' ' -f2)" >> $GITHUB_ENV
       - name: Run Trivy vulnerability scan
         id: trivy-scan
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # ratchet:aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.IMAGE_ID }}
           format: 'sarif'
@@ -74,7 +74,7 @@ jobs:
           output: 'trivy-results.sarif'
       - name: Upload Trivy scan results to GitHub Security tab
         if: ${{ failure() && steps.trivy-scan.conclusion == 'failure' }}
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # ratchet:github/codeql-action/upload-sarif@v4
         with:
           sarif_file: 'trivy-results.sarif'
 
@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Run govulncheck
-        uses: golang/govulncheck-action@b625fbe08f3bccbe446d94fbf87fcc875a4f50ee
+        uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # ratchet:golang/govulncheck-action@v1.1.0
         id: govulncheck-scan
         with:
           # go-version-input is left empty to ensure the action uses the Go version from go.mod
@@ -93,7 +93,7 @@ jobs:
           output-file: 'govulncheck-results.sarif'
       - name: Upload govulncheck scan results to GitHub Security tab
         if: ${{ failure() && steps.govulncheck-scan.conclusion == 'failure' }}
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # ratchet:github/codeql-action/upload-sarif@v4
         with:
           sarif_file: 'govulncheck-results.sarif'
 
@@ -147,7 +147,7 @@ jobs:
                 }
               ]
             }')
-          
+
           curl --location --request POST '${{ secrets.ISSUE_TRACKER_WEBHOOK }}' \
           --header 'Content-Type: application/json' \
           --data-raw "$payload"
